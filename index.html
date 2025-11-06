@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revenue & EPS Growth Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .paste-section {
+            margin-bottom: 40px;
+        }
+
+        .paste-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .paste-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .clear-btn {
+            background-color: white;
+            border: 1px solid #ddd;
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.2s;
+        }
+
+        .clear-btn:hover {
+            background-color: #f5f5f5;
+        }
+
+        .paste-area {
+            width: 100%;
+            min-height: 200px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            resize: vertical;
+            background-color: #fafafa;
+        }
+
+        .paste-area:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+
+        .results-section {
+            margin-top: 40px;
+        }
+
+        .results-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            background-color: #f8f8f8;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+            white-space: nowrap;
+        }
+
+        th.text-right {
+            text-align: right;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #eee;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        td.text-right {
+            text-align: right;
+            font-family: 'Courier New', monospace;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .calculated {
+            background-color: #e3f2fd !important;
+            font-weight: 600;
+            color: #1565c0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .error-message {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Revenue & EPS Growth Calculator</h1>
+        <p class="subtitle">Copy and paste your table data from your spreadsheet to calculate year-over-year growth</p>
+
+        <div class="paste-section">
+            <div class="paste-header">
+                <label class="paste-label">Paste Your Data</label>
+                <button class="clear-btn" onclick="clearData()">
+                    <span>🗑️</span>
+                    <span>Clear</span>
+                </button>
+            </div>
+            <textarea 
+                id="pasteArea" 
+                class="paste-area" 
+                placeholder="Paste your table data here (including headers)...&#10;Expected format with columns: Year, Period, Date, EPS Growth, Revenue Growth, Estimated Revenue, Actual Revenue, Surprise % Revenue, Estimated EPS, Actual EPS, Surprise % EPS, Days To Cover"
+                oninput="processData()"
+            ></textarea>
+        </div>
+
+        <div id="errorMessage" style="display: none;" class="error-message"></div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <div class="results-label">Results</div>
+            <div class="table-container">
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>Period</th>
+                            <th>Date Announced</th>
+                            <th class="text-right">EPS Growth (YOY %)</th>
+                            <th class="text-right">Revenue Growth (YOY %)</th>
+                            <th class="text-right">Estimated Revenue</th>
+                            <th class="text-right">Revenue</th>
+                            <th class="text-right">Surprise % Revenue</th>
+                            <th class="text-right">Estimated EPS</th>
+                            <th class="text-right">EPS</th>
+                            <th class="text-right">Surprise % EPS</th>
+                            <th class="text-right">Days To Cover</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function parseNumber(str) {
+            if (!str || str.trim() === '' || str.trim() === '--' || str.trim() === '—' || str.trim() === '0') {
+                return null;
+            }
+            const cleanStr = str.trim().replace(/[$,]/g, '').replace(/M$/i, '');
+            const value = parseFloat(cleanStr);
+            if (isNaN(value) || value === 0) return null;
+            if (str.toUpperCase().includes('M')) {
+                return value * 1000000;
+            }
+            return value;
+        }
+
+        function parseEPS(str) {
+            if (!str || str.trim() === '' || str.trim() === '--' || str.trim() === '—' || str.trim() === '0') {
+                return null;
+            }
+            const value = parseFloat(str.trim());
+            if (isNaN(value) || value === 0) return null;
+            return value;
+        }
+
+        function formatCurrency(value) {
+            if (value === null || value === undefined) {
+                return '—';
+            }
+            return '$' + value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+        }
+
+        function formatPercentage(value) {
+            if (value === null || value === undefined) {
+                return '—';
+            }
+            return Math.round(value) + '%';
+        }
+
+        function formatNumber(value) {
+            if (value === null || value === undefined) {
+                return '—';
+            }
+            return value.toFixed(3);
+        }
+
+        function formatSurprisePercentage(value) {
+            if (!value) return '—';
+            const num = parseFloat(value);
+            if (!isNaN(num)) {
+                return Math.round(num) + '%';
+            }
+            return '—';
+        }
+
+        function formatColumn(value) {
+            if (!value) return '—';
+            const num = parseFloat(value);
+            if (!isNaN(num)) {
+                return num.toFixed(2);
+            }
+            return value;
+        }
+
+        function processData() {
+            const pasteArea = document.getElementById('pasteArea');
+            const errorMessage = document.getElementById('errorMessage');
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsBody = document.getElementById('resultsBody');
+            
+            errorMessage.style.display = 'none';
+            
+            const data = pasteArea.value.trim();
+            
+            if (!data) {
+                resultsSection.style.display = 'none';
+                return;
+            }
+            
+            try {
+                const lines = data.trim().split('\n');
+                const parsedData = [];
+                
+                const startIndex = lines[0]?.includes('Period Year') || lines[0]?.includes('Year') ? 1 : 0;
+                const dataLines = lines.slice(startIndex);
+                
+                for (const line of dataLines) {
+                    const columns = line.split('\t');
+                    
+                    if (columns.length >= 10) {
+                        const year = columns[0]?.trim() || '';
+                        const period = columns[1]?.trim() || '';
+                        const date = columns[2]?.trim() || '';
+                        const estRev = parseNumber(columns[5] || '');
+                        const actRev = parseNumber(columns[6] || '');
+                        const col7 = columns[7]?.trim() || '';
+                        const estEPS = parseEPS(columns[8] || '');
+                        const actEPS = parseEPS(columns[9] || '');
+                        const col10 = columns[10]?.trim() || '';
+                        const col11 = columns[11]?.trim() || '';
+                        
+                        if (year && period && date) {
+                            let displayPeriod = `${period}-${year}`;
+                            
+                            if (estRev !== null && actRev === null) {
+                                displayPeriod = `EST ${displayPeriod}`;
+                            }
+                            
+                            parsedData.push({
+                                period: displayPeriod,
+                                quarter: period.match(/Q(\d)/)?.[1],
+                                year: parseInt(year),
+                                date: date,
+                                estimatedRevenue: estRev,
+                                actualRevenue: actRev,
+                                col7: (col7 !== '0' && col7 !== '') ? col7 : null,
+                                estimatedEPS: estEPS,
+                                actualEPS: actEPS,
+                                col10: (col10 !== '0' && col10 !== '') ? col10 : null,
+                                col11: (col11 !== '0' && col11 !== '') ? col11 : null,
+                                calculatedRevenueGrowth: null,
+                                calculatedEPSGrowth: null
+                            });
+                        }
+                    }
+                }
+                
+                if (parsedData.length === 0) {
+                    throw new Error('Could not parse any rows from the data. Make sure your data has at least 10 columns.');
+                }
+                
+                parsedData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+                
+                for (let i = 0; i < parsedData.length; i++) {
+                    const current = parsedData[i];
+                    
+                    if (current.quarter && current.year) {
+                        for (let j = 0; j < parsedData.length; j++) {
+                            if (i === j) continue;
+                            
+                            const compareRow = parsedData[j];
+                            
+                            if (compareRow.quarter === current.quarter && 
+                                compareRow.year === current.year - 1) {
+                                
+                                const currentRevenue = current.actualRevenue !== null ? current.actualRevenue : current.estimatedRevenue;
+                                const previousRevenue = compareRow.actualRevenue;
+                                
+                                if (currentRevenue !== null && previousRevenue !== null) {
+                                    const growth = ((currentRevenue - previousRevenue) / previousRevenue) * 100;
+                                    parsedData[i].calculatedRevenueGrowth = growth;
+                                }
+                                
+                                const currentEPS = current.actualEPS !== null ? current.actualEPS : current.estimatedEPS;
+                                const previousEPS = compareRow.actualEPS;
+                                
+                                if (currentEPS !== null && previousEPS !== null) {
+                                    const epsGrowth = ((currentEPS - previousEPS) / Math.abs(previousEPS)) * 100;
+                                    parsedData[i].calculatedEPSGrowth = epsGrowth;
+                                }
+                                
+                                break;
+                            }
+                        }
+                    }
+                }
+                
+                let html = '';
+                for (let i = 0; i < parsedData.length; i++) {
+                    const row = parsedData[i];
+                    
+                    html += `
+                        <tr>
+                            <td>${row.period}</td>
+                            <td>${row.date}</td>
+                            <td class="text-right ${row.calculatedEPSGrowth !== null ? 'calculated' : ''}" style="${row.calculatedEPSGrowth !== null ? '' : 'color: #999;'}">
+                                ${formatPercentage(row.calculatedEPSGrowth)}
+                            </td>
+                            <td class="text-right ${row.calculatedRevenueGrowth !== null ? 'calculated' : ''}" style="${row.calculatedRevenueGrowth !== null ? '' : 'color: #999;'}">
+                                ${formatPercentage(row.calculatedRevenueGrowth)}
+                            </td>
+                            <td class="text-right">${formatCurrency(row.estimatedRevenue)}</td>
+                            <td class="text-right">${formatCurrency(row.actualRevenue)}</td>
+                            <td class="text-right">${formatSurprisePercentage(row.col7)}</td>
+                            <td class="text-right">${formatNumber(row.estimatedEPS)}</td>
+                            <td class="text-right">${formatNumber(row.actualEPS)}</td>
+                            <td class="text-right">${formatSurprisePercentage(row.col10)}</td>
+                            <td class="text-right">${formatColumn(row.col11)}</td>
+                        </tr>
+                    `;
+                }
+                
+                resultsBody.innerHTML = html;
+                resultsSection.style.display = 'block';
+                
+            } catch (error) {
+                errorMessage.textContent = 'Error processing data: ' + error.message;
+                errorMessage.style.display = 'block';
+                resultsSection.style.display = 'none';
+            }
+        }
+
+        function clearData() {
+            document.getElementById('pasteArea').value = '';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
